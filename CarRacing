@@ -1,0 +1,146 @@
+--// SERVICES
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
+
+local player = Players.LocalPlayer
+
+--// SETTINGS
+local ACCELERATION = 120
+
+--// VARIABLES
+local boosting = false
+local addedSpeed = 0
+local guiVisible = true
+
+--// GUI
+local ScreenGui = Instance.new("ScreenGui", player:WaitForChild("PlayerGui"))
+ScreenGui.Name = "RedNitroUI"
+ScreenGui.ResetOnSpawn = false
+
+local Frame = Instance.new("Frame", ScreenGui)
+Frame.Size = UDim2.new(0, 340, 0, 190)
+Frame.Position = UDim2.new(0.5, -170, 0.65, 0)
+Frame.BackgroundColor3 = Color3.fromRGB(120,0,0)
+Frame.BackgroundTransparency = 0.5
+Frame.BorderSizePixel = 0
+Frame.Active = true
+Frame.Draggable = true
+
+Instance.new("UICorner", Frame).CornerRadius = UDim.new(0, 18)
+
+local Stroke = Instance.new("UIStroke", Frame)
+Stroke.Color = Color3.fromRGB(255,0,0)
+Stroke.Thickness = 2
+
+local Gradient = Instance.new("UIGradient", Frame)
+Gradient.Color = ColorSequence.new{
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(60,0,0)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(180,0,0))
+}
+Gradient.Rotation = 90
+
+-- TITLE
+local Title = Instance.new("TextLabel", Frame)
+Title.Size = UDim2.new(1,0,0,45)
+Title.BackgroundTransparency = 1
+Title.Text = "🔥BiscuitRacing ALTรถแรง ] ปิด-เปิด🔥"
+Title.TextScaled = true
+Title.Font = Enum.Font.GothamBold
+Title.TextColor3 = Color3.fromRGB(255,80,80)
+
+-- ACCELERATION BOX
+local AccelBox = Instance.new("TextBox", Frame)
+AccelBox.Position = UDim2.new(0.1,0,0.35,0)
+AccelBox.Size = UDim2.new(0.8,0,0,40)
+AccelBox.BackgroundColor3 = Color3.fromRGB(80,0,0)
+AccelBox.BackgroundTransparency = 0.2
+AccelBox.TextColor3 = Color3.new(1,1,1)
+AccelBox.PlaceholderText = "Acceleration per second"
+AccelBox.Text = tostring(ACCELERATION)
+AccelBox.TextScaled = true
+AccelBox.Font = Enum.Font.GothamSemibold
+Instance.new("UICorner", AccelBox).CornerRadius = UDim.new(0,12)
+
+-- SPEED BAR BACKGROUND
+local BarBG = Instance.new("Frame", Frame)
+BarBG.Position = UDim2.new(0.1,0,0.65,0)
+BarBG.Size = UDim2.new(0.8,0,0,25)
+BarBG.BackgroundColor3 = Color3.fromRGB(50,0,0)
+BarBG.BackgroundTransparency = 0.3
+Instance.new("UICorner", BarBG).CornerRadius = UDim.new(1,0)
+
+-- SPEED BAR FILL
+local BarFill = Instance.new("Frame", BarBG)
+BarFill.Size = UDim2.new(0,0,1,0)
+BarFill.BackgroundColor3 = Color3.fromRGB(255,0,0)
+Instance.new("UICorner", BarFill).CornerRadius = UDim.new(1,0)
+
+-- SPEED LABEL
+local SpeedLabel = Instance.new("TextLabel", Frame)
+SpeedLabel.Position = UDim2.new(0,0,0.82,0)
+SpeedLabel.Size = UDim2.new(1,0,0,25)
+SpeedLabel.BackgroundTransparency = 1
+SpeedLabel.Text = "Boost Power: 0"
+SpeedLabel.TextScaled = true
+SpeedLabel.Font = Enum.Font.Gotham
+SpeedLabel.TextColor3 = Color3.fromRGB(255,120,120)
+
+-- UPDATE ACCELERATION
+AccelBox.FocusLost:Connect(function()
+	local value = tonumber(AccelBox.Text)
+	if value then
+		ACCELERATION = value
+	else
+		AccelBox.Text = tostring(ACCELERATION)
+	end
+end)
+
+-- BOOST LOOP
+RunService.RenderStepped:Connect(function(delta)
+	if not boosting then return end
+	
+	local char = player.Character
+	if not char then return end
+	
+	local humanoid = char:FindFirstChildOfClass("Humanoid")
+	if not humanoid then return end
+	
+	local seat = humanoid.SeatPart
+	if seat and seat:IsA("VehicleSeat") then
+		
+		addedSpeed += ACCELERATION * delta
+		
+		local forward = seat.CFrame.LookVector
+		seat.AssemblyLinearVelocity += forward * (ACCELERATION * delta)
+		
+		-- Update UI
+		SpeedLabel.Text = "Boost Power: "..math.floor(addedSpeed)
+		
+		local percent = math.clamp(addedSpeed / 500, 0, 1)
+		BarFill.Size = UDim2.new(percent,0,1,0)
+	end
+end)
+
+-- INPUT
+UIS.InputBegan:Connect(function(input, processed)
+	if processed then return end
+	
+	if input.KeyCode == Enum.KeyCode.LeftAlt or input.KeyCode == Enum.KeyCode.RightAlt then
+		boosting = true
+	end
+	
+	if input.KeyCode == Enum.KeyCode.RightBracket then
+		guiVisible = not guiVisible
+		Frame.Visible = guiVisible
+	end
+end)
+
+UIS.InputEnded:Connect(function(input)
+	if input.KeyCode == Enum.KeyCode.LeftAlt or input.KeyCode == Enum.KeyCode.RightAlt then
+		boosting = false
+		addedSpeed = 0
+		SpeedLabel.Text = "Boost Power: 0"
+		BarFill.Size = UDim2.new(0,0,1,0)
+	end
+end)
